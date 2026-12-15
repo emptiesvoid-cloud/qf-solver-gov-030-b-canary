@@ -14,7 +14,7 @@ jobs:
           BRANCH: ${{ github.head_ref }}
         run: |
           case "$BRANCH" in
-            case-failure|case-dependency) exit 1 ;;
+            case-failure|case-dependency|gov-c-failure) exit 1 ;;
             case-pending) sleep 100 ;;
           esac
 
