@@ -1,0 +1,54 @@
+{
+  "repository": "emptiesvoid-cloud/qf-solver-gov-030-b-canary",
+  "base_ref": "0.3.0",
+  "github_app": {
+    "id": 15368,
+    "slug": "github-actions"
+  },
+  "checks": [
+    {
+      "context": "qf-030-software-complete",
+      "workflow_id": 454917165,
+      "workflow_path": ".github/workflows/software-030.yml",
+      "needs": [
+        "contracts"
+      ],
+      "expected_job_names": [
+        "contracts"
+      ]
+    },
+    {
+      "context": "qf-030-distribution-complete",
+      "workflow_id": 454917163,
+      "workflow_path": ".github/workflows/candidate-distribution-030.yml",
+      "needs": [
+        "installed"
+      ],
+      "expected_job_names": [
+        "cell-ubuntu",
+        "cell-windows"
+      ]
+    },
+    {
+      "context": "qf-030-l01-complete",
+      "workflow_id": 454917164,
+      "workflow_path": ".github/workflows/l01-mechanical-ci.yml",
+      "needs": [
+        "build",
+        "proposal",
+        "preflight",
+        "pilot",
+        "mechanical",
+        "independent-review"
+      ],
+      "expected_job_names": [
+        "build",
+        "proposal",
+        "preflight",
+        "pilot",
+        "mechanical",
+        "independent-review"
+      ]
+    }
+  ]
+}
