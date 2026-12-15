@@ -1,0 +1,51 @@
+name: GOV synthetic distribution
+on:
+  pull_request:
+    branches: ['0.3.0']
+permissions:
+  contents: read
+jobs:
+  installed:
+    name: cell-${{ matrix.cell }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        cell: ${{ fromJSON(github.head_ref == 'case-missing' && '["ubuntu"]' || github.head_ref == 'case-duplicate' && '["ubuntu","ubuntu"]' || '["ubuntu","windows"]') }}
+    steps:
+      - name: Synthetic distribution
+        env:
+          BRANCH: ${{ github.head_ref }}
+          CELL: ${{ matrix.cell }}
+        run: |
+          if [ "$BRANCH" = case-cancelled ]; then
+            if [ "$CELL" = ubuntu ]; then
+              sleep 15
+              exit 1
+            fi
+            sleep 90
+          fi
+
+  required-check:
+    name: qf-030-distribution-complete
+    if: ${{ always() }}
+    needs: [installed]
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      pull-requests: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        if: ${{ always() }}
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify the current attempt
+        if: ${{ always() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QF_CI_NEEDS: ${{ toJSON(needs) }}
+        run: python3 -B .github/gov-030/verify.py --context qf-030-distribution-complete

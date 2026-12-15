@@ -1,0 +1,43 @@
+name: GOV synthetic software
+on:
+  pull_request:
+    branches: ['0.3.0']
+permissions:
+  contents: read
+jobs:
+  contracts:
+    if: github.head_ref != 'case-skipped'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Synthetic contracts
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          case "$BRANCH" in
+            case-failure|case-dependency) exit 1 ;;
+            case-pending) sleep 100 ;;
+          esac
+
+  required-check:
+    name: qf-030-software-complete
+    if: ${{ always() }}
+    needs: [contracts]
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      pull-requests: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        if: ${{ always() }}
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify the current attempt
+        if: ${{ always() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QF_CI_NEEDS: ${{ toJSON(needs) }}
+        run: python3 -B .github/gov-030/verify.py --context qf-030-software-complete

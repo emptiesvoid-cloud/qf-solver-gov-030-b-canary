@@ -1,0 +1,63 @@
+name: GOV synthetic L01
+on:
+  pull_request:
+    branches: ['0.3.0']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          BRANCH: ${{ github.head_ref }}
+        run: test "$BRANCH" != case-dependency
+  proposal:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo synthetic
+  preflight:
+    needs: proposal
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo synthetic
+  pilot:
+    needs: [proposal, preflight]
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo synthetic
+  mechanical:
+    needs: [proposal, preflight, pilot]
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo synthetic
+  independent-review:
+    needs: [proposal, pilot, mechanical]
+    if: always() && needs.proposal.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo synthetic
+
+  required-check:
+    name: qf-030-l01-complete
+    if: ${{ always() }}
+    needs: [build, proposal, preflight, pilot, mechanical, independent-review]
+    permissions:
+      actions: read
+      checks: read
+      contents: read
+      pull-requests: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        if: ${{ always() }}
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Verify the current attempt
+        if: ${{ always() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          QF_CI_NEEDS: ${{ toJSON(needs) }}
+        run: python3 -B .github/gov-030/verify.py --context qf-030-l01-complete
