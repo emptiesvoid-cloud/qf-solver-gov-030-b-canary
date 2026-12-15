@@ -196,8 +196,13 @@ def main():
     sha = os.environ["GITHUB_SHA"]
     payload = read_json(os.environ["GITHUB_EVENT_PATH"])
     commit = subprocess.check_output(
-        ["git", "show", "-s", "--format=%H %T %P", "HEAD"], text=True
+        ["git", "rev-parse", "HEAD"], text=True
     ).split()
+    # The commit object records parents even when checkout uses a shallow fetch.
+    raw = subprocess.check_output(["git", "cat-file", "commit", "HEAD"])
+    headers = raw.split(b"\n\n", 1)[0].splitlines()
+    commit.extend(line.split()[1].decode("ascii") for line in headers
+                  if line.startswith((b"tree ", b"parent ")))
     head, tree, base_sha, number = commit_identity(event, payload, repository, base, sha, commit)
     run_id = int(os.environ["GITHUB_RUN_ID"])
     attempt = int(os.environ["GITHUB_RUN_ATTEMPT"])
